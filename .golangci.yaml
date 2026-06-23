@@ -1,0 +1,180 @@
+version: "2"
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+
+linters:
+  default: none
+  enable:
+    # ╔══════════════════════════════════════════════════════════════════╗
+    # ║  UNIVERSAL — Active in ALL Go projects without exception.        ║
+    # ╚══════════════════════════════════════════════════════════════════╝
+
+    # --- Bug Prevention ---
+    - errcheck # Ensure error checking is not skipped
+    - govet # Detect bugs: printf format mismatch, struct tags, etc.
+    - staticcheck # Gold standard — includes gosimple and stylecheck
+    - unused # Dead code detection
+    - ineffassign # Detect unused assignments
+
+    # --- Correctness ---
+    - copyloopvar # Go 1.22+ loop variable issues
+    - nilnil # Returning nil, nil is a code smell
+    - errorlint # Check for correct %w wrapping and errors.Is/As usage
+    - forcetypeassert # Prevent type assertions without ', ok' check
+    - fatcontext # Check context capture in loops/goroutines
+    - containedctx # Prevent context from being stored in structs
+    - reassign # Prevent reassigning package-level variables
+    - makezero # Detect append to non-zero-length initialized slices
+
+    # --- Best Practices ---
+    - revive # Golint replacement — coding standards
+    - gocritic # Opinionated checks for best practices
+    - unconvert # Unnecessary type conversions
+    - unparam # Unused function parameters
+    - goconst # Detect repeated literals to prevent magic values
+    - exhaustive # Enforce exhaustive switch/select cases
+    - usestdlibvars # Enforce standard library constants (e.g. http.MethodGet, time.Monday)
+
+    # --- Security ---
+    - gosec # Security vulnerabilities
+
+    # --- Complexity ---
+    - gocyclo # Cyclomatic complexity — measure branching logic
+    - gocognit # Cognitive complexity — measure readability
+    - nestif # Deep nesting detection
+    - dupl # Code duplication
+    - maintidx # Maintainability index
+
+    # --- Style & Readability ---
+    - misspell # Typos
+    - godot # Check comments end with a period
+    - whitespace # Unnecessary whitespace
+
+    # --- Performance ---
+    - prealloc # Preallocate slices
+    - perfsprint # Prefer strconv over fmt.Sprintf
+
+    # --- Meta ---
+    - nolintlint # Validate //nolint directives to prevent unjustified exclusions
+
+    # ╔══════════════════════════════════════════════════════════════════╗
+    # ║  SPECIFIC CASE — Enable/disable based on project needs.          ║
+    # ║  Uncomment relevant linters, keep commented if unused.           ║
+    # ╚══════════════════════════════════════════════════════════════════╝
+
+    # --- HTTP Projects (uncomment if using net/http) ---
+    # - bodyclose     # Ensure HTTP response bodies are closed
+    # - noctx         # Ensure HTTP requests use a context
+
+    # --- SQL/Database Projects (uncomment if using database/sql) ---
+    # - rowserrcheck  # SQL rows.Err() checking
+    # - sqlclosecheck # SQL Close() checking
+
+    # --- Strict Struct Init (uncomment if strict initialization is required) ---
+    # - exhaustruct   # Force all struct fields to be initialized
+
+    # --- Advanced Nil Safety (uncomment for advanced analysis) ---
+    # - nilaway       # Deep nil dereference analysis (potentially slow)
+
+    # --- Testing (uncomment if using testify) ---
+    # - tenv          # Force t.Setenv() instead of os.Setenv() in tests
+    # - testifylint   # Enforce idiomatic testify usage
+
+    # --- Strict Style (uncomment if strict code style is required) ---
+    # - wsl_v5        # Whitespace cuddling rules (strict)
+    # - gofumpt       # Stricter gofmt (opinionated formatting)
+    # - ireturn       # Prevent returning interfaces, force concrete types
+
+  settings:
+    revive:
+      rules:
+        - name: var-naming
+        - name: unexported-return
+        - name: time-naming
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: indent-error-flow
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: if-return
+        - name: increment-decrement
+        - name: var-declaration
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: blank-imports
+        - name: early-return
+
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+      disabled-checks:
+        - unnamedResult
+
+    gocyclo:
+      min-complexity: 15 # Complex branching logic
+
+    gocognit:
+      min-complexity: 20 # Measure code readability
+
+    nestif:
+      min-complexity: 4 # Maximum nesting depth
+
+    errcheck:
+      check-type-assertions: false # Handled by forcetypeassert — avoid duplicate warnings
+      check-blank: true
+
+    gosec:
+      excludes:
+        - G104 # Redundant with errcheck
+      severity: low # Strict settings for network/server projects
+      confidence: medium
+
+    goconst:
+      min-len: 3 # Minimum string length for flagging
+      min-occurrences: 3 # Minimum occurrences for flagging
+
+  exclusions:
+    generated: strict
+    warn-unused: true
+    rules:
+      - path: (third_party|builtin|examples|vendor|mocks|_test\.go)/
+        linters:
+          - dupl
+          - gocyclo
+
+      - path: _test\.go
+        linters:
+          - errcheck
+          - dupl
+          - gosec
+
+      # Main files can be long if complexity remains low.
+      - path: cmd/.*main\.go
+        linters:
+          - gocyclo
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+output:
+  formats:
+    text:
+      path: stdout
+      print-linter-name: true
+      print-issued-lines: true
+      colors: true
+  sort-order:
+    - linter
+    - file

@@ -1,0 +1,15 @@
+# OS
+.DS_Store
+
+# Environment variables files
+.env
+.env.*
+!.env.example
+.envar.encrypted
+
+# build output
+bin/**
+!bin/.gitkeep
+
+# Log files
+**.txt
