@@ -33,16 +33,48 @@ func ParseBytes(content []byte) (map[string]string, error) {
 			continue
 		}
 		key := strings.TrimSpace(parts[0])
-		val := strings.TrimSpace(parts[1])
-
-		// Remove surrounding quotes if they exist (standard behavior for .env files).
-		if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'')) {
-			val = val[1 : len(val)-1]
-		}
-
-		vars[key] = val
+		vars[key] = parseValue(strings.TrimSpace(parts[1]))
 	}
 	return vars, scanner.Err()
+}
+
+func parseValue(val string) string {
+	if val == "" {
+		return ""
+	}
+
+	if val[0] == '"' || val[0] == '\'' {
+		return parseQuotedValue(val, val[0])
+	}
+
+	if commentIdx := strings.Index(val, "#"); commentIdx != -1 {
+		val = val[:commentIdx]
+	}
+	return strings.TrimSpace(val)
+}
+
+func parseQuotedValue(val string, quoteChar byte) string {
+	closingIdx := -1
+	escaped := false
+	for i := 1; i < len(val); i++ {
+		if escaped {
+			escaped = false
+			continue
+		}
+		if val[i] == '\\' {
+			escaped = true
+			continue
+		}
+		if val[i] == quoteChar {
+			closingIdx = i
+			break
+		}
+	}
+	if closingIdx != -1 {
+		content := val[1:closingIdx]
+		return strings.ReplaceAll(content, `\`+string(quoteChar), string(quoteChar))
+	}
+	return val[1:]
 }
 
 // Serialize serializes a map of environment variables to a standard KEY=VALUE string.
